@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0c1210" />
+  <title>Forest Fire Risk — Live assessment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script>window.API_BASE_URL = ___API_BASE_JS___;</script>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--a" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow--b" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true"></span>
+      <div class="brand__text">
+        <span class="brand__title">Forest Fire Risk</span>
+        <span class="brand__tag">On-device model · single-page console</span>
+      </div>
+    </div>
+    <span class="pill pill--live">Live</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel panel--form" aria-labelledby="form-heading">
+      <h1 id="form-heading" class="panel__h">Environmental snapshot</h1>
+      <p class="panel__lede">Enter the three readings your sensors (or field notes) provide. We send them to the logistic model and return an interpretable risk readout.</p>
+
+      <form id="risk-form" class="form" novalidate>
+        <div class="field-grid">
+          <label class="field">
+            <span class="field__label">Oxygen <span class="field__unit">ppm-scale input</span></span>
+            <input class="field__input" name="oxygen" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 40" required />
+            <span class="field__hint">Higher O₂ supports faster combustion.</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Temperature <span class="field__unit">°C</span></span>
+            <input class="field__input" name="temperature" type="number" inputmode="numeric" min="0" step="1" placeholder="e.g. 32" required />
+            <span class="field__hint">Peak heat dries fuels and accelerates spread.</span>
+          </label>
+          <label class="field">
+            <span class="field__label">Humidity <span class="field__unit">%</span></span>
+            <input class="field__input" name="humidity" type="number" inputmode="numeric" min="0" max="100" step="1" placeholder="e.g. 45" required />
+            <span class="field__hint">Low humidity often pairs with higher danger.</span>
+          </label>
+        </div>
+
+        <div class="form__actions">
+          <button type="submit" class="btn btn--primary" id="submit-btn">
+            <span class="btn__text">Run assessment</span>
+            <span class="btn__spinner" hidden aria-hidden="true"></span>
+          </button>
+          <button type="reset" class="btn btn--ghost" id="reset-btn">Clear</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel panel--result" id="result-panel" hidden aria-live="polite">
+      <div class="result-card" id="result-card">
+        <div class="result-card__badge" id="result-badge"></div>
+        <h2 class="result-card__headline" id="result-headline"></h2>
+        <p class="result-card__sub" id="result-sub"></p>
+
+        <div class="meter-wrap">
+          <div class="meter" role="img" aria-labelledby="meter-label">
+            <div class="meter__fill" id="meter-fill"></div>
+          </div>
+          <div class="meter__row">
+            <span id="meter-label">Estimated fire probability</span>
+            <strong id="result-probability"></strong>
+          </div>
+        </div>
+
+        <ul class="tips" id="result-tips"></ul>
+      </div>
+
+      <div class="error-card" id="error-card" hidden>
+        <p class="error-card__title">Could not complete request</p>
+        <p class="error-card__msg" id="error-msg"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Forest Fire Detection · educational prototype</span>
+  </footer>
+
+  <script src="/static/js/app.js" defer></script>
+</body>
+</html>

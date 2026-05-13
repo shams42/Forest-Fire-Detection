@@ -1,32 +1,40 @@
-from flask import Flask,request, url_for, redirect, render_template
-import pickle
-import numpy as np
+import json
+import os
+from pathlib import Path
 
-app = Flask(__name__)
+from flask import Flask, jsonify, request
 
-model=pickle.load(open('model.pkl','rb'))
+from predict_core import predict_from_body  # noqa: F401 — loads model on import
 
+_BASE = Path(__file__).resolve().parent
 
-@app.route('/')
-def hello_world():
-    return render_template("forest_fire.html")
-
-
-@app.route('/predict',methods=['POST','GET'])
-def predict():
-    int_features=[int(x) for x in request.form.values()]
-    final=[np.array(int_features)]
-    
-    print(int_features)
-    print(final)
-    prediction=model.predict_proba(final)
-    output='{0:.{1}f}'.format(prediction[0][1], 2)
-
-    if output>str(0.5):
-        return render_template('forest_fire.html',pred='Your Forest is in Danger.\nProbability of fire occuring is {}'.format(output),b="Forest Department")
-    else:
-        return render_template('forest_fire.html',pred='Your Forest is safe.\n Probability of fire occuring is {}'.format(output),b="Your Forest is Safe for now")
+app = Flask(__name__, static_folder="static", static_url_path="/static")
 
 
-if __name__ == '__main__':
-    app.run(debug=True)
+@app.route("/")
+def index():
+    raw = (_BASE / "static" / "index.html").read_text(encoding="utf-8")
+    html = raw.replace("___API_BASE_JS___", json.dumps(""))
+    return html, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.route("/api/predict", methods=["POST"])
+def api_predict():
+    if not request.is_json:
+        return (
+            jsonify(
+                {
+                    "ok": False,
+                    "error": "Send Content-Type: application/json with a JSON body.",
+                }
+            ),
+            400,
+        )
+    payload, code = predict_from_body(request.get_json(silent=True) or {})
+    return jsonify(payload), code
+
+
+if __name__ == "__main__":
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", os.environ.get("FLASK_PORT", "5050")))
+    app.run(debug=True, host=host, port=port, use_reloader=False)

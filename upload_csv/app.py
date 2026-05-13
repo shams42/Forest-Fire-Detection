@@ -1,59 +1,64 @@
-from flask import Flask,request, url_for, redirect, render_template, request, send_file
+import os
 import pickle
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
+from flask import Flask, render_template, request, send_file
+
+_BASE = Path(__file__).resolve().parent
+_MODEL_PATH = _BASE / "model.pkl"
+_PREDICTIONS_PATH = _BASE / "predictions.csv"
 
 app = Flask(__name__)
 
-model=pickle.load(open('model.pkl','rb'))
+with open(_MODEL_PATH, "rb") as f:
+    _model = pickle.load(f)
 
 
-@app.route('/')
-def hello_world():
+@app.route("/")
+def index():
     return render_template("home.html")
 
 
-@app.route('/predict',methods=['POST','GET'])
+@app.route("/predict", methods=["POST", "GET"])
 def predict():
-    # int_features=[int(x) for x in request.form.values()]
-    # final=[np.array(int_features)]
-    
-    # print(int_features)
-    # print(final)
-    # prediction=model.predict_proba(final)
-    # output='{0:.{1}f}'.format(prediction[0][1], 2)
-    
-    if request.method == 'POST':
-        uploaded_file = request.files['file']
+    if request.method != "POST":
+        return render_template("home.html")
 
-        if not uploaded_file:
-            return render_template('home.html', error_message='Please upload a file')
+    uploaded_file = request.files.get("file")
+    if not uploaded_file or not uploaded_file.filename:
+        return render_template(
+            "home.html", error_message="Please choose a CSV file to upload."
+        )
 
-        try:
-            data = pd.read_csv(uploaded_file, encoding="ISO-8859-1")
-        except:
-            return render_template('home.html', error_message='Invalid file format. Please upload a CSV file')
-        
-        # data['finall']=data['Oxygen']
+    try:
+        data = pd.read_csv(uploaded_file, encoding="ISO-8859-1")
+    except Exception:
+        return render_template(
+            "home.html",
+            error_message="Invalid file format. Please upload a valid CSV file.",
+        )
 
-        
-        model = pickle.load(open('model.pkl', 'rb'))
-        
-     
-        X = data.iloc[:, 1:-1].astype('int')
-        
-        predictions = model.predict_proba(X)
-        
-        data['Prediction'] = predictions[:, 1]
-        
-        data.to_csv('predictions.csv', index=False)
+    if data.shape[1] < 3:
+        return render_template(
+            "home.html",
+            error_message="CSV needs at least three feature columns after the first column (e.g. Area, Oxygen, Temperature, Humidity, label).",
+        )
 
-        # output='{0:.{1}f}'.format(prediction[0][1], 2)
+    X = data.iloc[:, 1:-1].apply(pd.to_numeric, errors="coerce").fillna(0)
+    X = np.asarray(X, dtype=float)
+    X = np.rint(X).astype(int)
+
+    predictions = _model.predict_proba(X)
+    data = data.copy()
+    data["Prediction"] = predictions[:, 1]
+    data.to_csv(_PREDICTIONS_PATH, index=False)
+
+    return send_file(_PREDICTIONS_PATH, as_attachment=True, download_name="predictions.csv")
 
 
-        return send_file('predictions.csv', as_attachment=True)
-
-    return render_template('home.html')
-
-if __name__ == '__main__':
-    app.run(debug=True)
+if __name__ == "__main__":
+    host = os.environ.get("FLASK_HOST", "127.0.0.1")
+    port = int(os.environ.get("PORT", os.environ.get("FLASK_PORT", "5051")))
+    app.run(debug=True, host=host, port=port, use_reloader=False)

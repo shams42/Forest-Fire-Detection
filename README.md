@@ -4,37 +4,69 @@ This project is a machine learning model for forest fire detection that predicts
 
 ## Installation
 
-To run the project, you will need Python 3 and the following libraries:
+Use Python 3.9+ (3.10+ recommended). Create a virtual environment and install dependencies:
 
-- numpy
-- pandas
-- scikit-learn
+```bash
+python3 -m venv venv
+source venv/bin/activate   # Windows: venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements.txt
+```
 
-To install the required libraries, run the following command:
+Train (or retrain) the model from the project root so `model.pkl` matches your installed scikit-learn:
 
-`pip install -r requirements.txt`
+```bash
+python forest_fire.py
+```
 
+## Usage — web form app (single prediction)
 
-## Usage
+From the **project root** (same folder as `app.py`):
 
-To use the model, simply run the `predict.py` script and provide the environmental variables as command line arguments. For example:
+**`run_server.py` (recommended):** serves **frontend** and **backend** on different ports (default **1023** and **1024**). Your browser opens the frontend; the SPA calls the API on the other port (CORS enabled).
 
-`python predict.py --temperature 25 --humidity 70 --oxygen 10`
+- **macOS:** double-click `run_server.command`, or `./venv/bin/python run_server.py`
+- **Windows:** double-click `run_server.bat`
+- **Linux / terminal:** `./run_server.sh` or `./venv/bin/python run_server.py`
 
+Defaults:
 
-This will output the probability of a forest fire occurring based on the provided variables.
+- **Frontend:** http://127.0.0.1:1023/
+- **API:** http://127.0.0.1:1024/api/predict  
+
+Override with environment variables, e.g. `FRONTEND_PORT=11023 BACKEND_PORT=11024 ./venv/bin/python run_server.py` (on some systems, ports numbered below 1024 need administrator privileges).
+
+**Single-process dev (UI + API on one port):**
+
+```bash
+python app.py
+```
+
+Then open **http://127.0.0.1:5050** (or `PORT=8080 python app.py`). The SPA uses a relative API URL on the same origin.
+
+## Usage — batch CSV upload app
+
+From the `upload_csv` folder:
+
+```bash
+cd upload_csv
+python forest_fire.py   # optional: writes model.pkl in this folder
+python app.py
+```
+
+Open **http://127.0.0.1:5051** and upload a CSV with the same column layout as `Forest_fire.csv` (first column ignored for features; last column treated as label; middle columns are features).
 
 ## Dataset
 
-The dataset used to train the model is included in the `data` directory. It consists of environmental variables and binary labels indicating whether a forest fire occurred in a given area.
+`Forest_fire.csv` in the project root (and a copy under `upload_csv/`) contains environmental variables and labels used for training.
 
 ## Model
 
-The machine learning model used in this project is a logistic regression classifier, trained on the dataset described above. The model achieves an accuracy of over 90% on the test set.
+The machine learning model is a **logistic regression** classifier. Retrain with `forest_fire.py` after upgrading scikit-learn so `model.pkl` stays compatible.
 
 ## Future Work
 
-In the future, we plan to improve the model's accuracy by incorporating more environmental variables and exploring other machine learning algorithms. We also plan to deploy the model as a web service to make it more accessible to users.
+Possible improvements: more features, other algorithms, and deployment hardening.
 
 ## Contributors
 

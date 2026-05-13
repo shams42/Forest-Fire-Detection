@@ -38,7 +38,7 @@
     .brand-logo {
       height: 100px;
       width: 100px;
-      background: url("../static/fire.png");
+      background: url("{{ url_for('static', filename='fire.png') }}");
       margin: auto;
       background-size: contain;
       border-radius: 50%;
@@ -128,10 +128,13 @@
     <div class="brand-logo"></div>
     <div class="brand-title">Forest Fire Detection</div>
     <div class="inputs">
-      <form action="{{url_for('predict')}}" method="post" enctype="multipart/form-data">
+      {% if error_message %}
+      <p style="color: #ffb4b4; margin-bottom: 12px;">{{ error_message }}</p>
+      {% endif %}
+      <form action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data">
         <h4>Upload a CSV file:</h4>
-        <input type="file" name="file" class="if" />
-        <button class="" type="submit">Predict</button>
+        <input type="file" name="file" accept=".csv,text/csv" class="if" required />
+        <button type="submit">Predict</button>
       </form>
     </div>
   </div>
